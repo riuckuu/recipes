@@ -44,15 +44,23 @@ def root():
 
 
 @api.get("/recipes")
-def get_recipes(title : str | None = None, ingr : str | None = None):
-    if title is None:
-        return recipes
-    else:
+def get_recipes(title: str | None = None, ingredient: str | None = None):
+    result = recipes
+    if title is not None:
         found = []
-        for recipe in recipes:
+        for recipe in result:
             if title.lower() in recipe["title"].lower():
                 found.append(recipe)
-        return found
+        result = found
+    if ingredient is not None:
+        found = []
+        for recipe in result:
+            for product in recipe["ingredients"]:
+                if ingredient.lower() in recipe["name"].lower():
+                    found.append(recipe)
+                    break
+        result = found
+    return result
 
 @api.get("/recipes/{recipe_id}")
 def get_recipe_id(recipe_id: int):
