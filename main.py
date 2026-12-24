@@ -40,6 +40,7 @@ recipes = [
 
 
 def find_recipe(recipe_id: int) -> dict:
+    """Ищет рецепт в списке и если нет, выдаёт ошибку 404"""
     for recipe in recipes:
         if recipe["id"] == recipe_id:
             return recipe
@@ -81,6 +82,7 @@ def scale_recipe(recipe_id: int, portions: int):
     if portions <= 0:
         raise HTTPException(status_code=400, detail="Порций должно быть больше нуля")
     found_recipe = find_recipe(recipe_id)
+    #полностью независимая копия, чтобы не переписать изначальный рецепт
     result = copy.deepcopy(found_recipe)
     coefficient = portions / found_recipe["portions"]
     for ingredient in result["ingredients"]:
