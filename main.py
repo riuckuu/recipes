@@ -1,6 +1,7 @@
 import copy
 from fastapi import FastAPI, HTTPException
 import uvicorn
+from pydantic import BaseModel, Field
 
 api = FastAPI()
 
@@ -47,6 +48,18 @@ def find_recipe(recipe_id: int) -> dict:
     raise HTTPException(status_code=404, detail="Рецепт не найден")
 
 
+class Ingredient(BaseModel):
+    name: str = Field(min_length=1)
+    amount: float = Field(gt=0)
+    unit: str = Field(min_length=1)
+
+
+class NewRecipe(BaseModel):
+    title: str = Field(min_length=1)
+    portions: int = Field(gt=0)
+    ingredients: list[Ingredient]
+
+
 @api.get("/")
 def root():
     return "Скоро будет ещё больше фишек"
@@ -82,13 +95,22 @@ def scale_recipe(recipe_id: int, portions: int):
     if portions <= 0:
         raise HTTPException(status_code=400, detail="Порций должно быть больше нуля")
     found_recipe = find_recipe(recipe_id)
-    #полностью независимая копия, чтобы не переписать изначальный рецепт
+    # полностью независимая копия, чтобы не переписать изначальный рецепт
     result = copy.deepcopy(found_recipe)
     coefficient = portions / found_recipe["portions"]
     for ingredient in result["ingredients"]:
         ingredient["amount"] = coefficient * ingredient["amount"]
     result["portions"] = portions
     return result
+
+
+@api.post("/recipes")
+def add_recipe(new_recipe: NewRecipe):
+    recipe_data = new_recipe.model_dump()
+    new_id = max(recipe["id"] for recipe in recipes) + 1
+    recipe_data["id"] = new_id
+    recipes.append(recipe_data)
+    return recipe_data
 
 
 if __name__ == "__main__":
