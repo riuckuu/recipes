@@ -39,6 +39,13 @@ recipes = [
 ]
 
 
+def find_recipe(recipe_id: int) -> dict:
+    for recipe in recipes:
+        if recipe["id"] == recipe_id:
+            return recipe
+    raise HTTPException(status_code=404, detail="Рецепт не найден")
+
+
 @api.get("/")
 def root():
     return "Скоро будет ещё больше фишек"
@@ -63,27 +70,23 @@ def get_recipes(title: str | None = None, ingredient: str | None = None):
         result = found
     return result
 
+
 @api.get("/recipes/{recipe_id}")
 def get_recipe_id(recipe_id: int):
-    for recipe in recipes:
-        if recipe["id"] == recipe_id:
-            return recipe
-    raise HTTPException(status_code=404, detail="Рецепт не найден")
+    return find_recipe(recipe_id)
+
 
 @api.get("/recipes/{recipe_id}/scale")
 def scale_recipe(recipe_id: int, portions: int):
     if portions <= 0:
         raise HTTPException(status_code=400, detail="Порций должно быть больше нуля")
-    for recipe in recipes:
-        if recipe["id"] == recipe_id:
-            result = copy.deepcopy(recipe)
-            coefficient = portions / recipe["portions"]
-            for ingredient in result["ingredients"]:
-                ingredient["amount"] = coefficient * ingredient["amount"]
-            result["portions"] = portions
-            return result
-    raise HTTPException(status_code=404, detail="Рецепт не найден")
-
+    found_recipe = find_recipe(recipe_id)
+    result = copy.deepcopy(found_recipe)
+    coefficient = portions / found_recipe["portions"]
+    for ingredient in result["ingredients"]:
+        ingredient["amount"] = coefficient * ingredient["amount"]
+    result["portions"] = portions
+    return result
 
 
 if __name__ == "__main__":
