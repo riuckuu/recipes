@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 import uvicorn
 
 api = FastAPI()
@@ -10,9 +10,9 @@ recipes = [
         "portions": 1,
         "ingredients":
             [
-                {"name": "Мука", "amount": 200, "uint": "г"},
-                {"name": "Кефир", "amount": 250, "uint": "мл"},
-                {"name": "Яйцо", "amount": 1, "uint": "шт"}
+                {"name": "Мука", "amount": 200, "unit": "г"},
+                {"name": "Кефир", "amount": 250, "unit": "мл"},
+                {"name": "Яйцо", "amount": 1, "unit": "шт"}
             ]
     },
     {
@@ -21,8 +21,8 @@ recipes = [
         "portions": 1,
         "ingredients":
             [
-                {"name": "Куриное филе", "amount": 200, "uint": "г"},
-                {"name": "Растительное масло", "amount": 10, "uint": "мл"}
+                {"name": "Куриное филе", "amount": 200, "unit": "г"},
+                {"name": "Растительное масло", "amount": 10, "unit": "мл"}
             ]
     },
     {
@@ -31,8 +31,8 @@ recipes = [
         "portions": 1,
         "ingredients":
             [
-                {"name": "Молоко", "amount": 100, "uint": "мл"},
-                {"name": "Яйцо", "amount": 3, "uint": "шт"}
+                {"name": "Молоко", "amount": 100, "unit": "мл"},
+                {"name": "Яйцо", "amount": 3, "unit": "шт"}
             ]
     }
 ]
@@ -40,12 +40,26 @@ recipes = [
 
 @api.get("/")
 def root():
-    return "Hello brooooo"
+    return "Скоро ещё больше фишек"
 
 
-@api.get("/api/recipes")
-def get_recipes():
-    return recipes
+@api.get("/recipes")
+def get_recipes(title : str | None = None, ingr : str | None = None):
+    if title is None:
+        return recipes
+    else:
+        found = []
+        for recipe in recipes:
+            if title.lower() in recipe["title"].lower():
+                found.append(recipe)
+        return found
+
+@api.get("/recipes/{recipe_id}")
+def get_recipe_id(recipe_id: int):
+    for recipe in recipes:
+        if recipe["id"] == recipe_id:
+            return recipe
+    raise HTTPException(status_code=404, detail="Рецепт не найден")
 
 
 if __name__ == "__main__":
