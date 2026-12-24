@@ -1,3 +1,4 @@
+import copy
 from fastapi import FastAPI, HTTPException
 import uvicorn
 
@@ -56,7 +57,7 @@ def get_recipes(title: str | None = None, ingredient: str | None = None):
         found = []
         for recipe in result:
             for product in recipe["ingredients"]:
-                if ingredient.lower() in recipe["name"].lower():
+                if ingredient.lower() in product["name"].lower():
                     found.append(recipe)
                     break
         result = found
@@ -68,6 +69,19 @@ def get_recipe_id(recipe_id: int):
         if recipe["id"] == recipe_id:
             return recipe
     raise HTTPException(status_code=404, detail="Рецепт не найден")
+
+@api.get("/recipes/{recipe_id}/scale")
+def scale_recipe(recipe_id: int, portions: int):
+    for recipe in recipes:
+        if recipe["id"] == recipe_id:
+            result = copy.deepcopy(recipe)
+            coefficient = portions / recipe["portions"]
+            for ingredient in result["ingredients"]:
+                ingredient["amount"] = coefficient * ingredient["amount"]
+            result["portions"] = portions
+            return result
+    raise HTTPException(status_code=404, detail="Рецепт не найден")
+
 
 
 if __name__ == "__main__":
