@@ -41,7 +41,7 @@ recipes = [
 
 @api.get("/")
 def root():
-    return "Скоро ещё больше фишек"
+    return "Скоро будет ещё больше фишек"
 
 
 @api.get("/recipes")
@@ -72,6 +72,8 @@ def get_recipe_id(recipe_id: int):
 
 @api.get("/recipes/{recipe_id}/scale")
 def scale_recipe(recipe_id: int, portions: int):
+    if portions <= 0:
+        raise HTTPException(status_code=400, detail="Порций должно быть больше нуля")
     for recipe in recipes:
         if recipe["id"] == recipe_id:
             result = copy.deepcopy(recipe)
