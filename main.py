@@ -84,7 +84,9 @@ def root():
 
 @api.get("/recipes")
 def get_recipes(title: str | None = None, ingredient: str | None = None):
-    result = recipes
+    with Session(engine) as session:
+        all_recipes = session.scalars(select(Recipe)).all()
+        result = [find_recipe(r.id) for r in all_recipes]
     if title is not None:
         found = []
         for recipe in result:
