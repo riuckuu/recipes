@@ -2,6 +2,12 @@ import copy
 from fastapi import FastAPI, HTTPException
 import uvicorn
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+from sqlalchemy import select
+from database import engine
+from models import Recipe, RecipeIngredient
+
+from database import engine
 
 api = FastAPI()
 
@@ -41,11 +47,22 @@ recipes = [
 
 
 def find_recipe(recipe_id: int) -> dict:
-    """Ищет рецепт в списке и если нет, выдаёт ошибку 404"""
-    for recipe in recipes:
-        if recipe["id"] == recipe_id:
-            return recipe
-    raise HTTPException(status_code=404, detail="Рецепт не найден")
+    with Session(engine) as session:
+        recipe = session.get(Recipe, recipe_id)
+        if recipe is None:
+            raise HTTPException(status_code=404, detail="Рецепт не найден")
+        query = select(RecipeIngredient).where(RecipeIngredient.recipe_id == recipe_id)
+        ingredients = session.scalars(query).all()
+        return {
+            "id": recipe.id,
+            "title": recipe.title,
+            "portions": recipe.portions,
+            "ingredients":
+                [
+                    {"name": ing.name, "amount": ing.amount, "unit": ing.unit}
+                    for ing in ingredients
+                ]
+        }
 
 
 class Ingredient(BaseModel):
