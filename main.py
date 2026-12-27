@@ -57,7 +57,7 @@ class Ingredient(BaseModel):
 class NewRecipe(BaseModel):
     title: str = Field(min_length=1)
     portions: int = Field(gt=0)
-    ingredients: list[Ingredient]
+    ingredients: list[Ingredient] = Field(min_length=1)
 
 
 @api.get("/")
