@@ -125,11 +125,23 @@ def scale_recipe(recipe_id: int, portions: int):
 
 @api.post("/recipes")
 def add_recipe(new_recipe: NewRecipe):
-    recipe_data = new_recipe.model_dump()
-    new_id = max(recipe["id"] for recipe in recipes) + 1
-    recipe_data["id"] = new_id
-    recipes.append(recipe_data)
-    return recipe_data
+    with Session(engine) as session:
+        recipe = Recipe(title=new_recipe.title, portions=new_recipe.portions)
+        session.add(recipe)
+        session.flush()
+
+        for ing in new_recipe.ingredients:
+            session.add(RecipeIngredient(
+                recipe_id=recipe.id,
+                name=ing.name,
+                amount=ing.amount,
+                unit=ing.unit,
+            ))
+
+        session.commit()
+        new_id = recipe.id
+
+    return find_recipe(new_id)
 
 
 if __name__ == "__main__":
